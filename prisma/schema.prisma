@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id           String      @id @default(cuid())
+  sku          String      @unique
+  brand        String
+  name         String
+  viscosity    String      // e.g., 0W-20, 5W-30, 5W-40, 10W-30, 10W-40, 15W-40
+  baseType     String      // FULL_SYNTHETIC, SEMI_SYNTHETIC, MINERAL
+  vehicleTypes String      // CSV: CAR,PICKUP,MOTORCYCLE,HYBRID
+  fuelTypes    String      // CSV: GASOLINE,DIESEL,HYBRID_EV
+  minMileage   Int         @default(0)
+  maxMileage   Int         @default(300000)
+  volumeLiters Float       @default(4.0)
+  price        Int         // THB
+  stock        Int         @default(20)
+  imageUrl     String      @default("")
+  description  String      @default("")
+  highlights   String      @default("")
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  orderItems   OrderItem[]
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  lineUserId  String   @unique
+  displayName String
+  phone       String?
+  address     String?
+  vehicleInfo String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orders      Order[]
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  orderNo          String      @unique
+  customerId       String?
+  customer         Customer?   @relation(fields: [customerId], references: [id])
+  lineUserId       String?
+  status           String      @default("PENDING_PAYMENT")
+  // PENDING_PAYMENT, SLIP_SUBMITTED, PAID, PACKING, SHIPPED, COMPLETED, CANCELLED
+  subtotal         Int
+  shippingFee      Int         @default(50)
+  totalAmount      Int
+  shippingName     String
+  shippingPhone    String
+  shippingAddress  String
+  paymentMethod    String      @default("PROMPTPAY")
+  slipImageUrl     String?
+  slipTransRef     String?
+  slipVerifiedAuto Boolean     @default(false)
+  slipRejectReason String?
+  paidAt           DateTime?
+  carrier          String?
+  trackingNumber   String?
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  items            OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  productName String
+  unitPrice   Int
+  quantity    Int
+  lineTotal   Int
+}
+
+model ChatSession {
+  lineUserId   String   @id
+  step         String   @default("IDLE") // IDLE, ASK_VEHICLE, ASK_FUEL, ASK_MILEAGE
+  vehicleType  String?
+  fuelType     String?
+  mileageRange String?
+  updatedAt    DateTime @updatedAt
+}
